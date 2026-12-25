@@ -184,6 +184,7 @@ _items = [
     return health_status
 """
                             **({url: "https://{}".format(ingressUrl)} if ingressUrl else {})
+                            **({"oidc.config": oidcConfig} if oidcConfig else {})
                             **({"resource.inclusions": resourceInclusions} if resourceInclusions else {})
                             **({"resource.exclusions": resourceExclusions} if resourceExclusions else {})
                         }
@@ -295,7 +296,6 @@ _items = [
                                 memory = "256Mi"
                             }
                         }
-                        **({config: {"oidc.config": oidcConfig}} if oidcConfig else {})
                         **({url: ingressUrl} if ingressUrl else {})
                     }
                     **({global: {domain: ingressUrl}} if ingressUrl else {})
