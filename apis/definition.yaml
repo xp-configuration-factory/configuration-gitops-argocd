@@ -1,12 +1,13 @@
-apiVersion: apiextensions.crossplane.io/v1
+apiVersion: apiextensions.crossplane.io/v2
 kind: CompositeResourceDefinition
 metadata:
-  name: xargo.gitops.platform.upbound.io
+  name: argo.gitops.platform.upbound.io
 spec:
+  scope: Namespaced
   group: gitops.platform.upbound.io
   names:
-    kind: XArgo
-    plural: xargo
+    kind: Argo
+    plural: argo
   versions:
     - name: v1alpha1
       served: true
@@ -24,7 +25,11 @@ spec:
                   properties:
                     providerConfigName:
                       type: string
-                      description: Crossplane ProviderConfig to use for provisioning this resources
+                      description: >-
+                        Name of the two ProviderConfigs that reach the target
+                        cluster, one of helm.m.crossplane.io and one of
+                        kubernetes.m.crossplane.io. Both are namespaced and
+                        must exist in the namespace of the Argo.
                     ingressUrl:
                       type: string
                       description: set ingressUrl for argocd server
@@ -45,13 +50,27 @@ spec:
                         Defaults to true.
                       type: boolean
                       default: true
-                    deletionPolicy:
-                      description: Delete the external resources when the Claim/XR is deleted. Defaults to Delete
-                      enum:
-                        - Delete
-                        - Orphan
-                      type: string
-                      default: Delete
+                    managementPolicies:
+                      description: >-
+                        What Crossplane may do with the Argo CD Helm release and
+                        the ApplicationSet in the target cluster. Defaults to
+                        ["*"], everything, so deleting the Argo uninstalls
+                        Argo CD. To leave Argo CD in place when the Argo is
+                        deleted, use ["Create", "Observe", "Update",
+                        "LateInitialize"].
+                      type: array
+                      x-kubernetes-list-type: set
+                      maxItems: 6
+                      items:
+                        type: string
+                        enum:
+                          - "*"
+                          - Create
+                          - Observe
+                          - Update
+                          - Delete
+                          - LateInitialize
+                      default: ["*"]
                     kubeConfigSecretRef:
                       description: The KubeConfig for reconciling the Kustomization on a
                         remote cluster.
@@ -108,5 +127,4 @@ spec:
                         - git
                   required:
                     - providerConfigName
-                    - deletionPolicy
                     - source

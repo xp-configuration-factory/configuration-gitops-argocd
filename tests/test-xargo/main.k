@@ -1,7 +1,7 @@
 import models.io.upbound.dev.meta.v1alpha1 as metav1alpha1
 import models.io.upbound.platform.gitops.v1alpha1 as gitopsv1alpha1
-import models.io.crossplane.helm.v1beta1 as helmv1beta1
-import models.io.crossplane.kubernetes.v1alpha2 as kubernetesv1alpha2
+import models.io.crossplane.helmm.v1beta1 as helmv1beta1
+import models.io.crossplane.kubernetesm.v1alpha1 as kubernetesv1alpha1
 import values
 
 _baseSpec = {
@@ -24,21 +24,27 @@ exact = lambda value: any -> any {
 _composesTwoResources = lambda name: str -> any {
     {
         apiVersion = "gitops.platform.upbound.io/v1alpha1"
-        kind = "XArgo"
-        metadata.name = name
-        spec = {"(length(resourceRefs))" = 2}
+        kind = "Argo"
+        metadata = {
+            name = name
+            namespace = "default"
+        }
+        spec.crossplane = {"(length(resourceRefs))" = 2}
     }
 }
 
-_release = lambda providerConfigName: str, deletionPolicy: str, version: str, chartValues: any -> any {
+_release = lambda providerConfigName: str, managementPolicies: [str], version: str, chartValues: any -> any {
     helmv1beta1.Release{
         metadata.annotations = {
             "crossplane.io/composition-resource-name" = "releaseArgo"
             "crossplane.io/external-name" = "argocd"
         }
         spec = {
-            deletionPolicy = deletionPolicy
-            providerConfigRef.name = providerConfigName
+            managementPolicies = managementPolicies
+            providerConfigRef = {
+                kind = "ProviderConfig"
+                name = providerConfigName
+            }
             forProvider = {
                 namespace = "argocd"
                 chart = {
@@ -53,11 +59,14 @@ _release = lambda providerConfigName: str, deletionPolicy: str, version: str, ch
 }
 
 # git is the Git generator of the ApplicationSet. The ApplicationSet has the name of the ProviderConfig.
-_applicationSet = lambda providerConfigName: str, deletionPolicy: str, git: any -> any {
-    object = kubernetesv1alpha2.Object{
+_applicationSet = lambda providerConfigName: str, managementPolicies: [str], git: any -> any {
+    object = kubernetesv1alpha1.Object{
         spec = {
-            deletionPolicy = deletionPolicy
-            providerConfigRef.name = providerConfigName
+            managementPolicies = managementPolicies
+            providerConfigRef = {
+                kind = "ProviderConfig"
+                name = providerConfigName
+            }
             forProvider.manifest = exact({
                 apiVersion = "argoproj.io/v1alpha1"
                 kind = "ApplicationSet"
@@ -128,11 +137,14 @@ _examples = [
             **_baseSpec
             xrPath: "examples/argocd-xr.yaml"
             assertResources: [
-                gitopsv1alpha1.XArgo{
-                    metadata.name = "configuration-gitops-argocd"
+                gitopsv1alpha1.Argo{
+                    metadata = {
+                        name = "configuration-gitops-argocd"
+                        namespace = "default"
+                    }
                     spec.parameters = {
                         providerConfigName = "configuration-gitops-argocd"
-                        deletionPolicy = "Delete"
+                        managementPolicies = ["*"]
                         operators.argocd.version = "7.1.1"
                         source.git = {
                             url = "https://github.com/upbound/configuration-gitops-argocd.git"
@@ -142,8 +154,8 @@ _examples = [
                     }
                 }
                 _composesTwoResources("configuration-gitops-argocd")
-                _release("configuration-gitops-argocd", "Delete", "7.1.1", exact(values.defaults))
-                _applicationSet("configuration-gitops-argocd", "Delete", _exampleGit)
+                _release("configuration-gitops-argocd", ["*"], "7.1.1", exact(values.defaults))
+                _applicationSet("configuration-gitops-argocd", ["*"], _exampleGit)
             ]
         }
     }
@@ -154,7 +166,7 @@ _examples = [
             xrPath: "examples/argocd-withoidc-xr.yaml"
             assertResources: [
                 _composesTwoResources("configuration-gitops-argocd")
-                _release("configuration-gitops-argocd", "Delete", "7.1.1", exact(values.defaults | {
+                _release("configuration-gitops-argocd", ["*"], "7.1.1", exact(values.defaults | {
                     configs.cm: {
                         url = "https://configuration-gitops-argocd.example.com"
                         "oidc.config" = """\
@@ -192,14 +204,14 @@ requestedScopes: ['openid', 'profile', 'email', 'groups']
                     server.url = "configuration-gitops-argocd.example.com"
                     global.domain = "configuration-gitops-argocd.example.com"
                 }))
-                _applicationSet("configuration-gitops-argocd", "Delete", _exampleGit)
+                _applicationSet("configuration-gitops-argocd", ["*"], _exampleGit)
             ]
         }
     }
 ]
 
-# The inputs that no example has. Each case is an XArgo that sets the required parameters and those in parameters, and
-# what it renders: by default the same as an XArgo with the required parameters alone. The parameters of a case replace
+# The inputs that no example has. Each case is an Argo that sets the required parameters and those in parameters, and
+# what it renders: by default the same as an Argo with the required parameters alone. The parameters of a case replace
 # the required ones as a whole, so that a case can leave one out of source.git.
 _requiredParameters = {
     providerConfigName = "team-a"
@@ -215,7 +227,7 @@ schema Case:
     xrName: str = "argo"
     parameters: any
     providerConfigName: str = "team-a"
-    deletionPolicy: str = "Delete"
+    managementPolicies: [str] = ["*"]
     version: str = "7.1.1"
     chartValues: any = {}
     git: any = {
@@ -230,7 +242,7 @@ _cases = [
         xrName = "argo-of-team-b"
         parameters = {
             providerConfigName = "team-b-cluster"
-            deletionPolicy = "Orphan"
+            managementPolicies = ["Create", "Observe", "Update", "LateInitialize"]
             highAvailability = False
             operators.argocd.version = "7.3.11"
             source.git = {
@@ -240,7 +252,7 @@ _cases = [
             }
         }
         providerConfigName = "team-b-cluster"
-        deletionPolicy = "Orphan"
+        managementPolicies = ["Create", "Observe", "Update", "LateInitialize"]
         version = "7.3.11"
         chartValues = {"redis-ha" = {enabled = False}}
         git = {
@@ -324,6 +336,18 @@ _cases = [
             files = [{path = "/"}]
         }
     }
+    # A list that isn't longer than the default replaces it, and doesn't merge with it.
+    Case{
+        name = "observe-only"
+        parameters = {managementPolicies = ["Observe"]}
+        managementPolicies = ["Observe"]
+    }
+    # No policy at all pauses both resources.
+    Case{
+        name = "no-management-policy"
+        parameters = {managementPolicies = []}
+        managementPolicies = []
+    }
     # Nothing reads the kubeconfig Secret.
     Case{
         name = "kubeconfig-secret"
@@ -343,14 +367,17 @@ items = _examples + [
             **_baseSpec
             xr: {
                 apiVersion: "gitops.platform.upbound.io/v1alpha1"
-                kind: "XArgo"
-                metadata.name: c.xrName
+                kind: "Argo"
+                metadata: {
+                    name: c.xrName
+                    namespace: "default"
+                }
                 spec.parameters: {k: c.parameters[k] if k in c.parameters else _requiredParameters[k] for k in [*_requiredParameters, *c.parameters]}
             }
             assertResources: [
                 _composesTwoResources(c.xrName)
-                _release(c.providerConfigName, c.deletionPolicy, c.version, exact(values.defaults | c.chartValues))
-                _applicationSet(c.providerConfigName, c.deletionPolicy, c.git)
+                _release(c.providerConfigName, c.managementPolicies, c.version, exact(values.defaults | c.chartValues))
+                _applicationSet(c.providerConfigName, c.managementPolicies, c.git)
             ]
         }
     }

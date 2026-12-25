@@ -1,10 +1,8 @@
 apiVersion: gitops.platform.upbound.io/v1alpha1
-kind: XArgo
+kind: Argo
 metadata:
   name: configuration-gitops-argocd
-  annotations:
-    render.crossplane.io/composition-path: apis/composition.yaml
-    render.crossplane.io/function-path: examples/functions.yaml
+  namespace: default
 spec:
   parameters:
     ingressUrl: configuration-gitops-argocd.example.com

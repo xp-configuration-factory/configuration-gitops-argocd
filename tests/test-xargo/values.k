@@ -1,5 +1,5 @@
 """
-The chart values of the Argo CD release for an XArgo that sets only its required parameters, written out in full: a
+The chart values of the Argo CD release for an Argo that sets only its required parameters, written out in full: a
 changed value can restart Argo CD in a user's cluster.
 """
 
