@@ -29,19 +29,43 @@ spec:
                         Name of the two ProviderConfigs that reach the target
                         cluster, one of helm.m.crossplane.io and one of
                         kubernetes.m.crossplane.io. Both are namespaced and
-                        must exist in the namespace of the Argo.
+                        must exist in the namespace of the Argo. The
+                        ApplicationSet in the target cluster has this name too.
                     ingressUrl:
                       type: string
-                      description: set ingressUrl for argocd server
+                      description: >-
+                        Host name of the Argo CD server, without a scheme, for
+                        example argocd.example.com. It is the host of the
+                        server's Ingress, and the function puts https:// in
+                        front of it for Argo CD's own URL. Without it the
+                        default host of the Helm chart applies.
                     oidcConfig:
                       type: string
-                      description: set oidc config for argocd server
+                      description: >-
+                        OIDC settings of Argo CD as a YAML document, written
+                        unchanged to oidc.config in the ConfigMap argocd-cm.
+                        Refer to a client secret instead of writing it here, for
+                        example $my-secret:clientSecret for a key of a Secret in
+                        the namespace argocd that has the label
+                        app.kubernetes.io/part-of=argocd. Without oidcConfig no
+                        OIDC login is configured.
                     resourceInclusions:
                       type: string
-                      description: configure the list of included resources
+                      description: >-
+                        The only resources that Argo CD watches and syncs, as a
+                        YAML list whose entries have apiGroups, kinds and
+                        clusters. Written unchanged to resource.inclusions in
+                        the ConfigMap argocd-cm. A cluster that no entry matches
+                        is not restricted. Without resourceInclusions no cluster
+                        is.
                     resourceExclusions:
                       type: string
-                      description: configure the list of exclude resources
+                      description: >-
+                        Resources that Argo CD neither watches nor syncs, as a
+                        YAML list whose entries have apiGroups, kinds and
+                        clusters. Written unchanged to resource.exclusions in
+                        the ConfigMap argocd-cm. Takes precedence over
+                        resourceInclusions.
                     highAvailability:
                       description: >-
                         Run Redis in HA mode (redis-ha: 3 replicas with hard pod
@@ -72,53 +96,79 @@ spec:
                           - LateInitialize
                       default: ["*"]
                     kubeConfigSecretRef:
-                      description: The KubeConfig for reconciling the Kustomization on a
-                        remote cluster.
+                      description: >-
+                        Has no effect: nothing reads it. The target cluster is
+                        the one that the ProviderConfigs named in
+                        providerConfigName reach.
                       type: object
                       properties:
                         name:
-                          description: Name of the Secret
+                          description: Has no effect, like all of kubeConfigSecretRef.
                           type: string
                         key:
-                          description: Key in the Secret
+                          description: Has no effect, like all of kubeConfigSecretRef.
                           type: string
                           default: kubeconfig
                     operators:
-                      description: Configuration for operators.
+                      description: Version of the software that is installed.
                       type: object
                       default:
                         argocd:
                           version: "7.1.1"
                       properties:
                         argocd:
-                          description: Configuration for the ArgoCD operator.
+                          description: The Helm release of Argo CD.
                           type: object
                           properties:
                             version:
-                              description: ArgoCD helm-chart version to run.
+                              description: Version of the Helm chart argo-cd, not of Argo CD itself.
                               type: string
                               default: "7.1.1"
                           required:
                             - version
                     source:
+                      description: >-
+                        Where the list of Applications to create is read from.
+                        Only a Git repository is supported.
                       type: object
                       properties:
                         git:
+                          description: >-
+                            Git repository with the files that list the
+                            Applications. The ApplicationSet in the target
+                            cluster reads them.
                           type: object
                           properties:
                             url:
-                              description: URL specifies the Git repository URL, it can be an HTTP/S address.
+                              description: HTTP or HTTPS URL of the Git repository, ending in .git.
                               pattern: ^(http|https)://.*\.git$
                               type: string
                             path:
+                              description: >-
+                                File in the repository that the ApplicationSet
+                                reads, relative to the repository root, for
+                                example gitops/infrastructure.yaml. With a glob
+                                or a directory it reads every file that matches.
+                                Each file is YAML or JSON and lists the
+                                Applications to create under key.components,
+                                each with name, namespace, server, project,
+                                repoUrl, version and folder. Set it: without it
+                                the function uses /, which matches no file in
+                                the repository, so no Application is created.
                               type: string
                             ref:
-                              description: Reference specifies the Git reference to resolve and
-                                monitor for changes.
+                              description: >-
+                                Git reference at which the files in path are
+                                read. It does not apply to the Applications,
+                                whose revision is version in key.components.
                               type: object
                               properties:
                                 name:
-                                  description: "Name of the reference to check out"
+                                  description: >-
+                                    Branch, tag or commit, for example main, or
+                                    HEAD for the default branch. Set it: the
+                                    target cluster rejects an ApplicationSet
+                                    without it.
                                   type: string
                           required:
                             - url
