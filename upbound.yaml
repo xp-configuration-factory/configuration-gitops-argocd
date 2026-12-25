@@ -8,16 +8,16 @@ spec:
       version: v1.33.0
     type: k8s
   crossplane:
-    version: '>=v1.14.1'
+    version: '>=v2.0.0-0'
   dependsOn:
   - apiVersion: pkg.crossplane.io/v1
     kind: Provider
     package: xpkg.upbound.io/upbound/provider-helm
-    version: v0
+    version: v1
   - apiVersion: pkg.crossplane.io/v1
     kind: Provider
     package: xpkg.upbound.io/upbound/provider-kubernetes
-    version: v0
+    version: v1
   - apiVersion: pkg.crossplane.io/v1
     kind: Function
     package: xpkg.upbound.io/crossplane-contrib/function-auto-ready

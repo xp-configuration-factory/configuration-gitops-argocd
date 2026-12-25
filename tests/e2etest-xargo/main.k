@@ -1,9 +1,5 @@
-
-import models.io.crossplane.helm.v1alpha1 as helmv1alpha1
-import models.io.crossplane.helm.v1beta1 as helmv1beta1
 import models.io.upbound.dev.meta.v1alpha1 as metav1alpha1
 import models.io.upbound.platform.gitops.v1alpha1 as gitopsv1alpha1
-import models.k8s.apimachinery.pkg.apis.meta.v1 as metav1
 
 
 _items = [
@@ -18,8 +14,11 @@ _items = [
             manifests: [
                 {
                     apiVersion: "aws.platform.upbound.io/v1alpha1"
-                    kind: "XEKS"
-                    metadata.name: "configuration-gitops-argocd-cluster"
+                    kind: "EKS"
+                    metadata: {
+                        name: "configuration-gitops-argocd-cluster"
+                        namespace: "default"
+                    }
                     spec = {
                         parameters = {
                             accessConfig = {
@@ -34,20 +33,17 @@ _items = [
                             region = "us-west-1"
                             version = "1.33"
                         }
-                        writeConnectionSecretToRef = {
-                            name = "configuration-gitops-argocd-kubeconfig"
-                            namespace = "upbound-system"
-                        }
                     }
                 }
-                gitopsv1alpha1.XArgo {
+                gitopsv1alpha1.Argo {
                     metadata = {
                         name = "test-argocd-instance"
+                        namespace = "default"
                     }
                     spec = {
                         parameters = {
                             providerConfigName = "uptest-gitops-argocd-cluster"
-                            deletionPolicy = "Delete"
+                            managementPolicies = ["*"]
                             # Single Redis: the test cluster has one node, and redis-ha
                             # needs three (hard pod anti-affinity).
                             highAvailability = False
@@ -72,12 +68,18 @@ _items = [
                 # Ready only once Argo CD has synced the fixture's ConfigMap into the
                 # EKS cluster, so the test proves Argo CD actually syncs.
                 {
-                    apiVersion: "kubernetes.crossplane.io/v1alpha2"
+                    apiVersion: "kubernetes.m.crossplane.io/v1alpha1"
                     kind: "Object"
-                    metadata.name: "argo-e2e-sync-configmap"
+                    metadata: {
+                        name: "argo-e2e-sync-configmap"
+                        namespace: "default"
+                    }
                     spec = {
                         managementPolicies = ["Observe"]
-                        providerConfigRef.name = "uptest-gitops-argocd-cluster"
+                        providerConfigRef = {
+                            kind = "ProviderConfig"
+                            name = "uptest-gitops-argocd-cluster"
+                        }
                         forProvider.manifest = {
                             apiVersion = "v1"
                             kind = "ConfigMap"
@@ -89,26 +91,37 @@ _items = [
                     }
                 }
             ]
-            # Installed before the test manifests, so XNetwork/XEKS exist when they apply.
+            # Installed before the test manifests, so Network and EKS exist when they apply.
             initResources: [
                 {
                     apiVersion: "pkg.crossplane.io/v1"
                     kind: "Configuration"
                     metadata.name: "configuration-aws-eks"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v1.0.0"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v2.4.0"
                 }
                 {
                     apiVersion: "pkg.crossplane.io/v1"
                     kind: "Configuration"
                     metadata.name: "configuration-aws-network"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v1.0.0"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v2.2.0"
+                }
+                # A dependency of both, listed so that its API and the permission for it
+                # are there when the ProviderConfig is applied.
+                {
+                    apiVersion: "pkg.crossplane.io/v1"
+                    kind: "Provider"
+                    metadata.name: "upbound-provider-family-aws"
+                    spec.package: "xpkg.upbound.io/upbound/provider-family-aws:v2.11.0"
                 }
             ]
             extraResources: [
                 {
-                    apiVersion: "aws.upbound.io/v1beta1"
+                    apiVersion: "aws.m.upbound.io/v1beta1"
                     kind: "ProviderConfig"
-                    metadata.name: "default"
+                    metadata: {
+                        name: "default"
+                        namespace: "default"
+                    }
                     spec.credentials = {
                         source = "Upbound"
                         upbound = {
@@ -124,8 +137,11 @@ _items = [
                 # workflow deletes extraResources after everything else.
                 {
                     apiVersion: "aws.platform.upbound.io/v1alpha1"
-                    kind: "XNetwork"
-                    metadata.name: "configuration-gitops-argocd-network"
+                    kind: "Network"
+                    metadata: {
+                        name: "configuration-gitops-argocd-network"
+                        namespace: "default"
+                    }
                     spec.parameters = {
                         id: "uptest-gitops-argocd-cluster"
                         region: "us-west-1"
