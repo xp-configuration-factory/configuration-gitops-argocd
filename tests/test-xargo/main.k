@@ -147,7 +147,6 @@ _examples = [
             ]
         }
     }
-    # This example also sets oidcConfig. The test doesn't say where that goes, so it lets the values have other keys.
     metav1alpha1.CompositionTest{
         metadata.name: "test-xargo-withoidc"
         spec = {
@@ -155,9 +154,16 @@ _examples = [
             xrPath: "examples/argocd-withoidc-xr.yaml"
             assertResources: [
                 _composesTwoResources("configuration-gitops-argocd")
-                _release("configuration-gitops-argocd", "Delete", "7.1.1", values.defaults | {
+                _release("configuration-gitops-argocd", "Delete", "7.1.1", exact(values.defaults | {
                     configs.cm: {
                         url = "https://configuration-gitops-argocd.example.com"
+                        "oidc.config" = """\
+name: Keycloak
+issuer: https://configuration-gitops-argocd.example.com/realms/master
+clientID: argocd
+clientSecret: 0000000000000000000
+requestedScopes: ['openid', 'profile', 'email', 'groups']
+"""
                         "resource.inclusions" = """\
 - apiGroups:
   - "*"
@@ -185,7 +191,7 @@ _examples = [
                     }
                     server.url = "configuration-gitops-argocd.example.com"
                     global.domain = "configuration-gitops-argocd.example.com"
-                })
+                }))
                 _applicationSet("configuration-gitops-argocd", "Delete", _exampleGit)
             ]
         }
@@ -243,7 +249,7 @@ _cases = [
             files = [{path = "environments/production"}]
         }
     }
-    # An empty string counts as not set, for each of the three on its own.
+    # An empty string counts as not set, for each of the four on its own.
     Case{
         name = "empty-exclusions"
         parameters = {
@@ -268,6 +274,26 @@ _cases = [
             resourceExclusions = "- kinds: [Event]\n"
         }
         chartValues = {configs.cm: {"resource.exclusions" = "- kinds: [Event]\n"}}
+    }
+    Case{
+        name = "empty-oidc-config"
+        parameters = {
+            oidcConfig = ""
+            resourceInclusions = "- kinds: [Job]\n"
+        }
+        chartValues = {configs.cm: {"resource.inclusions" = "- kinds: [Job]\n"}}
+    }
+    # A reference to a key of a Secret reaches Argo CD as written.
+    Case{
+        name = "oidc-config-with-secret-reference"
+        parameters = {
+            oidcConfig = "issuer: https://login.team-a.example.com\nclientID: team-a\nclientSecret: $team-a-oidc:clientSecret\n"
+        }
+        chartValues = {
+            configs.cm: {
+                "oidc.config" = "issuer: https://login.team-a.example.com\nclientID: team-a\nclientSecret: $team-a-oidc:clientSecret\n"
+            }
+        }
     }
     Case{
         name = "no-path-ref-name-or-version"
