@@ -124,8 +124,6 @@ spec:
                               description: Version of the Helm chart argo-cd, not of Argo CD itself.
                               type: string
                               default: "7.1.1"
-                          required:
-                            - version
                     source:
                       description: >-
                         Where the list of Applications to create is read from.
