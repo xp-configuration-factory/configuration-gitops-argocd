@@ -1,4 +1,4 @@
-# Read by the XArgo ApplicationSet's git files generator in the e2e test
+# Read by the Argo ApplicationSet's git files generator in the e2e test
 # (tests/e2etest-xargo). One component that deploys plain Kubernetes objects,
 # so the generated Application can sync and become Healthy on a bare EKS
 # cluster and the test can show that Argo CD actually syncs.
