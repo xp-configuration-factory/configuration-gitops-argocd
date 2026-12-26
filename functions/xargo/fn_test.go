@@ -141,19 +141,19 @@ func TestResources(t *testing.T) {
 				policies:     []any{},
 				version:      "7.1.1",
 				redisHA:      true,
-				gitGenerator: map[string]any{"files": []any{map[string]any{"path": "/"}}},
+				gitGenerator: map[string]any{"revision": "HEAD", "files": []any{map[string]any{"path": "/"}}},
 			},
 		},
 		"EmptyOperators": {
 			parameters: map[string]any{"operators": map[string]any{}},
 			want:       want{version: "7.1.1", redisHA: true, gitGenerator: git(nil)},
 		},
-		// Of the Git source, only an empty path is replaced.
+		// Of the Git source, an empty path and an empty ref.name are replaced.
 		"EmptyGitSource": {
 			parameters: map[string]any{"source": map[string]any{"git": map[string]any{
 				"url": "", "path": "", "ref": map[string]any{"name": ""},
 			}}},
-			want: want{version: "7.1.1", redisHA: true, gitGenerator: git(map[string]any{"repoURL": "", "revision": ""})},
+			want: want{version: "7.1.1", redisHA: true, gitGenerator: git(map[string]any{"repoURL": "", "revision": "HEAD"})},
 		},
 	}
 	for name, tc := range cases {

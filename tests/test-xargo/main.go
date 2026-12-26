@@ -260,8 +260,24 @@ func cases() []testCase {
 				}},
 			},
 			git: map[string]any{
-				"repoURL": "https://git.example.com/team-a/apps.git",
-				"files":   []any{map[string]any{"path": "/"}},
+				"repoURL":  "https://git.example.com/team-a/apps.git",
+				"revision": "HEAD",
+				"files":    []any{map[string]any{"path": "/"}},
+			},
+		},
+		{
+			name: "empty-ref-name",
+			parameters: map[string]any{
+				"source": map[string]any{"git": map[string]any{
+					"url":  "https://git.example.com/team-a/apps.git",
+					"path": "clusters",
+					"ref":  map[string]any{"name": ""},
+				}},
+			},
+			git: map[string]any{
+				"repoURL":  "https://git.example.com/team-a/apps.git",
+				"revision": "HEAD",
+				"files":    []any{map[string]any{"path": "clusters"}},
 			},
 		},
 		{
