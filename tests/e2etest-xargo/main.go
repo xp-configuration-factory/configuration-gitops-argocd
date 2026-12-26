@@ -97,8 +97,13 @@ func eks() map[string]any {
 				},
 				"id": clusterID,
 				"nodes": map[string]any{
-					"count":        1,
-					"instanceType": "t3.small",
+					"count": 1,
+					// t3.small allows 11 pods per node. The EKS addons (kube-proxy,
+					// vpc-cni, coredns x2, pod-identity-agent, ebs-csi x3) take 8, and
+					// Argo CD needs 6 more. The addons have a higher priority: when they
+					// start after Argo CD, they can preempt its pods, which then stay
+					// Pending, and nothing is synced. t3.medium allows 17.
+					"instanceType": "t3.medium",
 				},
 				"region":  region,
 				"version": "1.33",
