@@ -14,7 +14,7 @@ In this specific configuration, the API contains:
 
 - **an [`Argo`](/apis/definition.yaml) custom resource type:** a namespaced Crossplane v2 API
 - **Composition:** Configured in [/apis/composition.yaml](/apis/composition.yaml)
-- **Embedded Function:** The Composition logic is encapsulated within [embedded function](/functions/xargo/main.k)
+- **Embedded Function:** The Composition logic is encapsulated within an [embedded function](/functions/xargo/) written in Go
 
 ## Usage
 
@@ -74,8 +74,8 @@ Do steps 1 and 2 **before** you upgrade the package. The new version no longer r
 The configuration can be tested using:
 
 - `up composition render --xrd=apis/definition.yaml apis/composition.yaml examples/argocd-xr.yaml` to render the composition
-- `up test run tests/*` to run composition tests in `tests/test-xargo/`
-- `up test run tests/* --e2e` to run end-to-end tests in `tests/e2etest-e2etest-xargo/`
+- `up test run tests/test-xargo` to run the composition tests in [tests/test-xargo/](/tests/test-xargo/)
+- `up test run tests/e2etest-xargo --e2e` to run the end-to-end test in [tests/e2etest-xargo/](/tests/e2etest-xargo/). It creates a network and an EKS cluster in AWS, with the IAM role set in its `main.go`
 
 ## Next steps
 
