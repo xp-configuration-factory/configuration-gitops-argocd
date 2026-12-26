@@ -93,19 +93,24 @@ func applicationSetManifest(p *parameters) map[string]any {
 	}
 }
 
-// gitGenerator reads the files that list the Applications. What the XR doesn't
-// set of the URL and the revision is left out.
+// gitGenerator reads the files that list the Applications. Without a ref.name it
+// reads them at HEAD, the default branch, because an ApplicationSet needs a
+// revision. A URL that the XR doesn't set is left out.
 func gitGenerator(git *gitopsv1alpha1.ArgoSpecParametersSourceGit) map[string]any {
 	path := ptr.Deref(git.Path, "")
 	if path == "" {
 		path = "/"
 	}
-	generator := map[string]any{"files": []any{map[string]any{"path": path}}}
+	revision := ptr.Deref(git.Ref.Name, "")
+	if revision == "" {
+		revision = "HEAD"
+	}
+	generator := map[string]any{
+		"files":    []any{map[string]any{"path": path}},
+		"revision": revision,
+	}
 	if git.URL != nil {
 		generator["repoURL"] = *git.URL
-	}
-	if git.Ref.Name != nil {
-		generator["revision"] = *git.Ref.Name
 	}
 	return generator
 }

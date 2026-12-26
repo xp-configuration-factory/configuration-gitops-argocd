@@ -180,10 +180,10 @@ spec:
                               properties:
                                 name:
                                   description: >-
-                                    Branch, tag or commit, for example main, or
-                                    HEAD for the default branch. Set it: the
-                                    target cluster rejects an ApplicationSet
-                                    without it.
+                                    Branch, tag or commit, for example main.
+                                    Without it, or with an empty one, the
+                                    function uses HEAD, the default branch of
+                                    the repository.
                                   type: string
                           required:
                             - url
