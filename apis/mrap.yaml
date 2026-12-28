@@ -1,0 +1,10 @@
+# The managed resource types the Argo composition creates. Crossplane accepts
+# this kind in a configuration package from v2.0.3 on.
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: configuration-gitops-argocd
+spec:
+  activate:
+  - objects.kubernetes.m.crossplane.io
+  - releases.helm.m.crossplane.io

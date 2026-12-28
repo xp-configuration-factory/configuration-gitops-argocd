@@ -31,6 +31,7 @@ func main() {
 	)
 	// Installed before the test manifests, so Network and EKS exist when they apply.
 	initResources := resourcesToItems[metav1alpha1.E2ETestSpecInitResourcesItem](
+		noDefaultActivation(),
 		pkg("Configuration", "configuration-aws-eks", "xpkg.upbound.io/upbound/configuration-aws-eks:v2.4.0"),
 		pkg("Configuration", "configuration-aws-network", "xpkg.upbound.io/upbound/configuration-aws-network:v2.2.0"),
 		// A dependency of both, listed so that its API and the permission for it
@@ -174,6 +175,17 @@ func syncedConfigMap() kubernetesv1alpha1.Object {
 				},
 			},
 		},
+	}
+}
+
+// noDefaultActivation switches off the default policy, which activates every type: the Argo becomes Ready only if this
+// package's own policy activates all it composes. The network and cluster packages ship theirs.
+func noDefaultActivation() map[string]any {
+	return map[string]any{
+		"apiVersion": "apiextensions.crossplane.io/v1alpha1",
+		"kind":       "ManagedResourceActivationPolicy",
+		"metadata":   map[string]any{"name": "default"},
+		"spec":       map[string]any{"activate": []string{""}},
 	}
 }
 
