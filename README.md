@@ -18,7 +18,7 @@ In this specific configuration, the API contains:
 
 ## Usage
 
-The package needs Crossplane v2 and v1 of `provider-helm` and `provider-kubernetes`. An `Argo` installs Argo CD into the cluster that two `ProviderConfig`s point to:
+The package needs Crossplane v2.0.3 or later, and v1 of `provider-helm` and `provider-kubernetes`. An `Argo` installs Argo CD into the cluster that two `ProviderConfig`s point to:
 
 ```yaml
 apiVersion: gitops.platform.upbound.io/v1alpha1
@@ -59,7 +59,7 @@ Do steps 1 and 2 **before** you upgrade the package. The new version no longer r
    ```
 
 2. Delete the `XArgo`. Argo CD and its `ApplicationSet` stay in the target cluster.
-3. Upgrade the control plane to Crossplane v2 if it runs v1, then upgrade this package.
+3. Upgrade the control plane to Crossplane v2.0.3 or later if it runs an older version, then upgrade this package.
 4. In the namespace of the future `Argo`, create a `ProviderConfig` of `helm.m.crossplane.io/v1beta1` and one of `kubernetes.m.crossplane.io/v1alpha1`, both with the name in `providerConfigName`. They have the same `spec` fields as the cluster-scoped ones, which an `Argo` doesn't use.
 5. Create the `Argo` with the parameters of the `XArgo`, without `deletionPolicy`. Keep `providerConfigName` as it was: another name creates a second `ApplicationSet`. To go on orphaning Argo CD on deletion, set `managementPolicies` as shown above.
 
